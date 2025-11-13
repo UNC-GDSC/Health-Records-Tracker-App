@@ -1,59 +1,22 @@
 const express = require('express');
 const router = express.Router();
-const Record = require('../models/Record');
+const recordController = require('../controllers/recordController');
+const { createRecordValidator, updateRecordValidator, idValidator } = require('../validators/recordValidator');
+const { validate } = require('../middleware/validation');
 
-// Get all records
-router.get('/', async (req, res, next) => {
-  try {
-    const records = await Record.find().populate('patient').sort({ date: -1 });
-    res.json(records);
-  } catch (error) {
-    next(error);
-  }
-});
+// Get all records (optionally filter by patientId query param)
+router.get('/', recordController.getAllRecords);
 
 // Get a record by ID
-router.get('/:id', async (req, res, next) => {
-  try {
-    const record = await Record.findById(req.params.id).populate('patient');
-    if (!record) return res.status(404).json({ error: 'Record not found' });
-    res.json(record);
-  } catch (error) {
-    next(error);
-  }
-});
+router.get('/:id', idValidator, validate, recordController.getRecordById);
 
 // Create a new record
-router.post('/', async (req, res, next) => {
-  try {
-    const newRecord = new Record(req.body);
-    const savedRecord = await newRecord.save();
-    res.status(201).json(savedRecord);
-  } catch (error) {
-    next(error);
-  }
-});
+router.post('/', createRecordValidator, validate, recordController.createRecord);
 
 // Update a record
-router.put('/:id', async (req, res, next) => {
-  try {
-    const updatedRecord = await Record.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    if (!updatedRecord) return res.status(404).json({ error: 'Record not found' });
-    res.json(updatedRecord);
-  } catch (error) {
-    next(error);
-  }
-});
+router.put('/:id', updateRecordValidator, validate, recordController.updateRecord);
 
 // Delete a record
-router.delete('/:id', async (req, res, next) => {
-  try {
-    const deletedRecord = await Record.findByIdAndDelete(req.params.id);
-    if (!deletedRecord) return res.status(404).json({ error: 'Record not found' });
-    res.json({ message: 'Record deleted successfully' });
-  } catch (error) {
-    next(error);
-  }
-});
+router.delete('/:id', idValidator, validate, recordController.deleteRecord);
 
 module.exports = router;

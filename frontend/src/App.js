@@ -1,105 +1,61 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-import Container from '@mui/material/Container';
-import Button from '@mui/material/Button';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import Header from './components/Header';
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { CssBaseline, ThemeProvider, createTheme, Box } from '@mui/material';
+import { AppProvider } from './context/AppContext';
+import ErrorBoundary from './components/ErrorBoundary';
+import Navigation from './components/Navigation';
+import Notification from './components/Notification';
 import Footer from './components/Footer';
-import PatientList from './components/PatientList';
-import PatientForm from './components/PatientForm';
-import RecordList from './components/RecordList';
-import RecordForm from './components/RecordForm';
+import Dashboard from './pages/Dashboard';
+import Patients from './pages/Patients';
 import config from './config';
 
-function App() {
-  const [patients, setPatients] = useState([]);
-  const [selectedPatient, setSelectedPatient] = useState(null);
-  const [view, setView] = useState('list'); // views: 'list' | 'patientDetail' | 'addPatient' | 'viewRecords' | 'addRecord'
-
-  useEffect(() => {
-    fetchPatients();
-  }, []);
-
-  const fetchPatients = async () => {
-    try {
-      const res = await axios.get(config.backendUrl + '/api/patients');
-      setPatients(res.data);
-    } catch (error) {
-      console.error('Error fetching patients', error);
+// Create theme
+const theme = createTheme({
+  palette: {
+    primary: {
+      main: '#1976d2'
+    },
+    secondary: {
+      main: '#dc004e'
     }
-  };
+  },
+  typography: {
+    fontFamily: [
+      '-apple-system',
+      'BlinkMacSystemFont',
+      '"Segoe UI"',
+      'Roboto',
+      '"Helvetica Neue"',
+      'Arial',
+      'sans-serif'
+    ].join(',')
+  }
+});
 
-  const handlePatientSelect = (patient) => {
-    setSelectedPatient(patient);
-    setView('patientDetail');
-  };
-
-  const handleAddPatient = () => {
-    setView('addPatient');
-  };
-
-  const handlePatientAdded = (newPatient) => {
-    setPatients([newPatient, ...patients]);
-    setView('list');
-  };
-
-  const handleViewRecords = (patient) => {
-    setSelectedPatient(patient);
-    setView('viewRecords');
-  };
-
-  const handleAddRecord = () => {
-    setView('addRecord');
-  };
-
+function App() {
   return (
-    <>
-      <Header appName={config.appName} />
-      <Container sx={{ mt: 4, mb: 4 }}>
-        {view === 'list' && (
-          <>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-              <Button variant="contained" onClick={handleAddPatient}>
-                Add Patient
-              </Button>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <ErrorBoundary>
+        <AppProvider>
+          <Router>
+            <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+              <Navigation />
+              <Box component="main" sx={{ flexGrow: 1 }}>
+                <Routes>
+                  <Route path="/" element={<Dashboard />} />
+                  <Route path="/patients" element={<Patients />} />
+                  <Route path="/records" element={<div>Records page (coming soon)</div>} />
+                </Routes>
+              </Box>
+              <Footer appName={config.appName} />
+              <Notification />
             </Box>
-            <PatientList patients={patients} onPatientSelect={handlePatientSelect} onViewRecords={handleViewRecords} />
-          </>
-        )}
-        {view === 'patientDetail' && selectedPatient && (
-          <Box>
-            <Typography variant="h4" component="h2" gutterBottom>
-              {selectedPatient.firstName} {selectedPatient.lastName}
-            </Typography>
-            <Typography variant="body1" gutterBottom>
-              Date of Birth: {new Date(selectedPatient.dateOfBirth).toLocaleDateString()}
-            </Typography>
-            <Typography variant="body2" gutterBottom>
-              Gender: {selectedPatient.gender}
-            </Typography>
-            <Box sx={{ mt: 2 }}>
-              <Button variant="outlined" onClick={() => setView('list')} sx={{ mr: 2 }}>
-                Back to Patients
-              </Button>
-              <Button variant="contained" onClick={() => handleViewRecords(selectedPatient)}>
-                View Records
-              </Button>
-            </Box>
-          </Box>
-        )}
-        {view === 'addPatient' && (
-          <PatientForm onPatientAdded={handlePatientAdded} onCancel={() => setView('list')} />
-        )}
-        {view === 'viewRecords' && selectedPatient && (
-          <RecordList patient={selectedPatient} onAddRecord={handleAddRecord} onBack={() => setView('list')} />
-        )}
-        {view === 'addRecord' && selectedPatient && (
-          <RecordForm patient={selectedPatient} onRecordAdded={() => setView('viewRecords')} onCancel={() => setView('viewRecords')} />
-        )}
-      </Container>
-      <Footer appName={config.appName} />
-    </>
+          </Router>
+        </AppProvider>
+      </ErrorBoundary>
+    </ThemeProvider>
   );
 }
 

@@ -1,12 +1,15 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const compression = require('compression');
+const mongoSanitize = require('express-mongo-sanitize');
 const rateLimit = require('express-rate-limit');
 const swaggerUi = require('swagger-ui-express');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 const logger = require('./utils/logger');
 const swaggerSpecs = require('./config/swagger');
+const requestIdMiddleware = require('./middleware/requestId');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 // Load environment variables
@@ -17,8 +20,17 @@ connectDB();
 
 const app = express();
 
+// Request ID middleware
+app.use(requestIdMiddleware);
+
 // Security middlewares
 app.use(helmet());
+
+// Data sanitization against NoSQL injection
+app.use(mongoSanitize());
+
+// Compression middleware
+app.use(compression());
 
 // CORS configuration
 const corsOptions = {
@@ -46,7 +58,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Request logging middleware
 app.use((req, res, next) => {
-  logger.info(`${req.method} ${req.url}`);
+  logger.info(`[${req.id}] ${req.method} ${req.url}`);
   next();
 });
 
@@ -65,7 +77,17 @@ app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'healthy',
     timestamp: new Date().toISOString(),
-    uptime: process.uptime()
+    uptime: process.uptime(),
+    environment: process.env.NODE_ENV || 'development'
+  });
+});
+
+// Metrics endpoint
+app.get('/api/metrics', (req, res) => {
+  res.json({
+    memory: process.memoryUsage(),
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString()
   });
 });
 
@@ -81,11 +103,15 @@ const server = app.listen(PORT, () => {
 });
 
 // Graceful shutdown
-process.on('SIGTERM', () => {
-  logger.info('SIGTERM signal received: closing HTTP server');
+const gracefulShutdown = (signal) => {
+  logger.info(`${signal} signal received: closing HTTP server`);
   server.close(() => {
     logger.info('HTTP server closed');
+    process.exit(0);
   });
-});
+};
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
 module.exports = app;

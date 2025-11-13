@@ -4,6 +4,9 @@ const patientController = require('../controllers/patientController');
 const { createPatientValidator, updatePatientValidator, idValidator } = require('../validators/patientValidator');
 const { validate } = require('../middleware/validation');
 
+// Get patient statistics
+router.get('/stats/summary', patientController.getPatientStats);
+
 // Get all patients
 router.get('/', patientController.getAllPatients);
 

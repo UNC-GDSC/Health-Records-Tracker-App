@@ -1,8 +1,50 @@
-### Example user template template
-### Example user template
+# Dependencies
+node_modules/
+package-lock.json
+yarn.lock
 
-# IntelliJ project files
-.idea
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Build outputs
+dist/
+build/
+*.log
+
+# IDE files
+.idea/
 *.iml
-out
-gen
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Testing
+coverage/
+.nyc_output/
+*.test.js.snap
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Production
+/frontend/build/
+/backend/dist/
+
+# Misc
+.eslintcache
+.stylelintcache
